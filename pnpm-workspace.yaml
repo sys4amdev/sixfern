@@ -1,0 +1,13 @@
+packages:
+  - frontend
+  - backend
+
+allowBuilds:
+  esbuild: false
+  workerd: false
+
+# pnpm 10 blocks install scripts by default; these tools need theirs.
+onlyBuiltDependencies:
+  - esbuild
+  - workerd
+  - sharp

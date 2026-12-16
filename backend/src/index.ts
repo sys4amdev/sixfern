@@ -1,9 +1,11 @@
+// backend/src/index.ts
+
 import { Hono } from "hono";
 import { cors } from "hono/cors";
 import { HTTPException } from "hono/http-exception";
 import { healthResponseSchema } from "../../shared/schema";
-
-type AppEnv = { Bindings: { FRONTEND_ORIGIN: string } };
+import { adminRoutes } from "./admin.routes";
+import type { AppEnv } from "./auth";
 
 const app = new Hono<AppEnv>();
 
@@ -19,7 +21,6 @@ app.use("/api/*", (c, next) =>
 
 app.get("/api/health", (c) =>
   c.json(
-    // Parsing with the shared schema keeps the API and the frontend in agreement.
     healthResponseSchema.parse({
       ok: true,
       service: "sixfern-api",
@@ -28,13 +29,18 @@ app.get("/api/health", (c) =>
   ),
 );
 
+app.route("/api/admin", adminRoutes);
+
 // One central error handler: consistent JSON shape, never leaks internals.
 app.onError((err, c) => {
   if (err instanceof HTTPException) {
-    return c.json(
-      { error: { code: "http_error", message: err.message } },
-      err.status,
-    );
+    const code =
+      err.status === 401
+        ? "unauthorized"
+        : err.status === 403
+          ? "forbidden"
+          : "http_error";
+    return c.json({ error: { code, message: err.message } }, err.status);
   }
   console.error(err);
   return c.json(

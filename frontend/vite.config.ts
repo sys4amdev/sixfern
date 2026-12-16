@@ -5,7 +5,8 @@ import tailwindcss from "@tailwindcss/vite";
 
 export default defineConfig({
   plugins: [react(), tailwindcss()],
-  // "@" points at src, which is what shadcn components expect.
-  resolve: { alias: { "@": path.resolve(__dirname, "./src") } },
+
+  // "@" points at src, which is what shadcn componentes expect.
+  resolve: { alias: { "@": path.resolve(import.meta.dirname, "./src") } },
   server: { port: 5173, strictPort: true },
 });

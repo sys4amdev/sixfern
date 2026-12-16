@@ -13,3 +13,10 @@ export const apiErrorSchema = z.object({
   error: z.object({ code: z.string(), message: z.string() }),
 });
 export type ApiError = z.infer<typeof apiErrorSchema>;
+
+// Response of the temporary GET /api/admin/me route (Phase 2).
+export const meResponseSchema = z.object({
+  userId: z.string(),
+  siteSettingsRows: z.number(),
+});
+export type MeResponse = z.infer<typeof meResponseSchema>;

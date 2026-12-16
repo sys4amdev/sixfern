@@ -217,3 +217,76 @@ export const activityPageSchema = z.object({
   ...pageInfo,
 });
 export type ActivityPage = z.infer<typeof activityPageSchema>;
+
+// ---------- Image management (Phase 5) ----------
+
+// Shared by the browser (early validation) and the API (the real check).
+export const imageTypes = ["image/jpeg", "image/png", "image/webp"] as const;
+export type ImageType = (typeof imageTypes)[number];
+export const MAX_IMAGE_BYTES = 10 * 1024 * 1024;
+
+export const imageStatusSchema = z.enum(["draft", "published", "archived"]);
+export type ImageStatus = z.infer<typeof imageStatusSchema>;
+
+export const imageMetaSchema = z.object({
+  title: z.string().trim().min(1, "Enter a title").max(120),
+  description: z.string().trim().max(1000).nullable(),
+  category: z.string().trim().min(1, "Enter a category").max(50),
+  altText: z
+    .string()
+    .trim()
+    .min(1, "Describe the image for screen readers")
+    .max(250),
+});
+
+export const uploadRequestSchema = z.object({
+  contentType: z.enum(imageTypes),
+  size: z.number().int().min(1).max(MAX_IMAGE_BYTES),
+});
+export const uploadUrlResponseSchema = z.object({
+  uploadUrl: z.string().url(),
+  key: z.string(),
+  expiresIn: z.number(),
+});
+
+const newImageSchema = imageMetaSchema.extend({
+  key: z.string().max(200),
+  status: z.enum(["draft", "published"]).default("draft"),
+});
+const replaceImageSchema = z.object({
+  key: z.string().max(200),
+  replaceImageId: z.string().uuid(),
+});
+// Either a new image (with metadata) or a replacement file for an existing image.
+export const completeUploadSchema = z.union([
+  replaceImageSchema,
+  newImageSchema,
+]);
+
+export const imageUpdateSchema = imageMetaSchema
+  .extend({ status: imageStatusSchema })
+  .partial()
+  .refine((o) => Object.keys(o).length > 0, "No fields to update");
+export type ImageUpdate = z.infer<typeof imageUpdateSchema>;
+
+export const adminImageSchema = publicImageSchema.extend({
+  prompt: z.string().nullable(),
+  provider: z.string().nullable(),
+  model: z.string().nullable(),
+  status: imageStatusSchema,
+  createdAt: z.string(),
+  updatedAt: z.string(),
+});
+export type AdminImage = z.infer<typeof adminImageSchema>;
+export const adminImagesPageSchema = z.object({
+  items: z.array(adminImageSchema),
+  categories: z.array(z.string()),
+  ...pageInfo,
+});
+export type AdminImagesPage = z.infer<typeof adminImagesPageSchema>;
+
+export const adminImagesQuerySchema = pageQuerySchema.extend({
+  search: z.string().max(100).optional(),
+  category: z.string().min(1).max(50).optional(),
+  status: imageStatusSchema.optional(),
+});

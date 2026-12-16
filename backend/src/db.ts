@@ -143,3 +143,26 @@ export async function withDb<T>(
     ctx.waitUntil(close());
   }
 }
+
+export type Tx = Parameters<Parameters<Db["transaction"]>[0]>[0];
+
+// Called inside the same transaction as the write, so a change and its log entry
+// either both happen or neither does. Never put secrets in metadata.
+export async function logActivity(
+  tx: Tx,
+  userId: string,
+  action: string,
+  entityType: string,
+  entityId: string | null,
+  metadata?: Record<string, unknown>,
+) {
+  await tx
+    .insert(activityLogs)
+    .values({
+      clerkUserId: userId,
+      action,
+      entityType,
+      entityId,
+      metadata: metadata ?? null,
+    });
+}

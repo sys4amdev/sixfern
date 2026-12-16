@@ -8,6 +8,11 @@ import {
   imagesPageSchema,
   projectsPageSchema,
   publicSettingsSchema,
+  MAX_IMAGE_BYTES,
+  adminImageSchema,
+  adminImagesPageSchema,
+  imageTypes,
+  uploadUrlResponseSchema,
   type ActivityPage,
   type AdminProject,
   type AdminProjectsPage,
@@ -20,6 +25,9 @@ import {
   type ProjectUpdate,
   type PublicSettings,
   type SettingsInput,
+  type AdminImage,
+  type AdminImagesPage,
+  type ImageUpdate,
 } from "../../shared/schema";
 
 const API_URL = import.meta.env.VITE_API_URL as string;
@@ -185,4 +193,121 @@ export async function deleteAdminProject(
   await adminRequest(getToken, `/api/admin/projects/${id}`, {
     method: "DELETE",
   });
+}
+
+// ---------- Admin image calls (Phase 5) ----------
+
+export type ImageMeta = {
+  title: string;
+  description: string | null;
+  category: string;
+  altText: string;
+};
+
+// Early check in the browser. The API repeats the real check on the stored file.
+export function validateImageFile(file: File): void {
+  if (!(imageTypes as readonly string[]).includes(file.type))
+    throw new Error("Use a JPEG, PNG or WebP image.");
+  if (file.size === 0) throw new Error("That file is empty.");
+  if (file.size > MAX_IMAGE_BYTES)
+    throw new Error("The image must be 10 MB or smaller.");
+}
+
+export async function getAdminImages(
+  getToken: GetToken,
+  params: { page: number; search?: string; category?: string; status?: string },
+): Promise<AdminImagesPage> {
+  const q = new URLSearchParams({ page: String(params.page), pageSize: "20" });
+  if (params.search) q.set("search", params.search);
+  if (params.category) q.set("category", params.category);
+  if (params.status) q.set("status", params.status);
+  return adminImagesPageSchema.parse(
+    await adminRequest(getToken, `/api/admin/images?${q}`),
+  );
+}
+
+// Asks the API for a presigned link, then sends the file straight to R2. Returns the pending key.
+async function sendToStorage(
+  getToken: GetToken,
+  path: string,
+  file: File,
+): Promise<string> {
+  validateImageFile(file);
+  const { uploadUrl, key } = uploadUrlResponseSchema.parse(
+    await adminRequest(getToken, path, {
+      method: "POST",
+      body: { contentType: file.type, size: file.size },
+    }),
+  );
+  let res: Response;
+  try {
+    res = await fetch(uploadUrl, {
+      method: "PUT",
+      headers: { "Content-Type": file.type },
+      body: file,
+    });
+  } catch {
+    throw new Error(
+      "Could not reach image storage. Check the bucket's CORS settings.",
+    );
+  }
+  if (!res.ok)
+    throw new Error("Image storage rejected the upload. Please try again.");
+  return key;
+}
+
+export async function uploadNewImage(
+  getToken: GetToken,
+  file: File,
+  meta: ImageMeta & { status: "draft" | "published" },
+): Promise<AdminImage> {
+  const key = await sendToStorage(
+    getToken,
+    "/api/admin/images/upload-url",
+    file,
+  );
+  return adminImageSchema.parse(
+    await adminRequest(getToken, "/api/admin/images/complete-upload", {
+      method: "POST",
+      body: { key, ...meta },
+    }),
+  );
+}
+
+export async function replaceImageFile(
+  getToken: GetToken,
+  id: string,
+  file: File,
+): Promise<AdminImage> {
+  const key = await sendToStorage(
+    getToken,
+    `/api/admin/images/${id}/replace-url`,
+    file,
+  );
+  return adminImageSchema.parse(
+    await adminRequest(getToken, "/api/admin/images/complete-upload", {
+      method: "POST",
+      body: { key, replaceImageId: id },
+    }),
+  );
+}
+
+export async function updateAdminImage(
+  getToken: GetToken,
+  id: string,
+  input: ImageUpdate,
+): Promise<AdminImage> {
+  return adminImageSchema.parse(
+    await adminRequest(getToken, `/api/admin/images/${id}`, {
+      method: "PATCH",
+      body: input,
+    }),
+  );
+}
+
+export async function deleteAdminImage(
+  getToken: GetToken,
+  id: string,
+): Promise<void> {
+  await adminRequest(getToken, `/api/admin/images/${id}`, { method: "DELETE" });
 }

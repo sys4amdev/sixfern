@@ -30,6 +30,7 @@ import {
   FolderKanban,
   Settings,
   UserCheck,
+  ImageUp,
 } from "lucide-react";
 
 const links = [
@@ -39,6 +40,7 @@ const links = [
     icon: LayoutDashboard,
     end: true,
   },
+  { to: "/admin/images", label: "Image", icon: ImageUp, end: false },
   {
     to: "/admin/projects",
     label: "Projects",

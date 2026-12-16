@@ -18,19 +18,20 @@ import { requireAdmin, type AppEnv } from "./auth";
 import {
   activityLogs,
   images,
+  logActivity,
   projects,
   siteSettings,
   withDb,
-  type Db,
 } from "./db";
 import { parseOrThrow } from "./public.routes";
+import { imageRoutes } from "./images.routes";
 
 export const adminRoutes = new Hono<AppEnv>();
 
 // Every route in this file requires a signed-in admin.
 adminRoutes.use("*", requireAdmin);
 
-const idSchema = z.string().uuid();
+const idSchema = z.uuid();
 
 // ---------- Project status and percentage rule (the single source of truth) ----------
 // - 100% means Completed, and Completed requires 100%.
@@ -83,27 +84,6 @@ const toAdminProject = (r: typeof projects.$inferSelect) =>
     createdAt: iso(r.createdAt),
     updatedAt: iso(r.updatedAt),
   });
-
-type Tx = Parameters<Parameters<Db["transaction"]>[0]>[0];
-
-// Called inside the same transaction as the write, so a change and its log entry
-// either both happen or neither does. Never put secrets in metadata.
-async function logActivity(
-  tx: Tx,
-  userId: string,
-  action: string,
-  entityType: string,
-  entityId: string | null,
-  metadata?: Record<string, unknown>,
-) {
-  await tx.insert(activityLogs).values({
-    clerkUserId: userId,
-    action,
-    entityType,
-    entityId,
-    metadata: metadata ?? null,
-  });
-}
 
 function isUniqueViolation(err: unknown): boolean {
   const e = err as { code?: string; cause?: { code?: string } };
@@ -373,3 +353,6 @@ adminRoutes.delete("/projects/:id", async (c) => {
   );
   return c.json({ ok: true });
 });
+
+// Image management lives in its own file; the admin check above applies to it too.
+adminRoutes.route("/images", imageRoutes);

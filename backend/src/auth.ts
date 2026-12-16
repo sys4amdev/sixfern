@@ -15,6 +15,10 @@ export type AppEnv = {
     RESEND_API_KEY?: string;
     CONTACT_TO_EMAIL?: string;
     CONTACT_FROM_EMAIL?: string;
+    R2_ACCOUNT_ID?: string;
+    R2_ACCESS_KEY_ID?: string;
+    R2_SECRET_ACCESS_KEY?: string;
+    R2_BUCKET?: string;
   };
   Variables: { userId: string };
 };

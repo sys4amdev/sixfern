@@ -39,7 +39,7 @@ const ERROR_CODES: Record<number, string> = {
   403: "forbidden",
   404: "not_found",
   429: "rate_limited",
-  502: "email_failed",
+  502: "bad_gateway",
   503: "unavailable",
   409: "conflict",
 };

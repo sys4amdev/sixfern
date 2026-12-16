@@ -32,7 +32,7 @@ export default function Dashboard() {
       <h1 className="text-3xl font-semibold tracking-tight">Dashboard</h1>
 
       <section aria-label="Quick actions" className="flex flex-wrap gap-3">
-        <Button disabled>Upload image (soon)</Button>
+        <CButton render={<Link to="/admin/images">Upload image</Link>} />
         <Button disabled>Generate image (soon)</Button>
         <CButton render={<Link to="/admin/projects">Add project</Link>} />
         <CButton

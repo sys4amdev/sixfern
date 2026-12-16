@@ -1,15 +1,16 @@
 import { type RouteRecord } from "vite-react-ssg";
 import SiteLayout from "./components/SiteLayout";
-import Home from "./pages/Home";
-import About from "./pages/About";
-import Contact from "./pages/Contact";
-import Images from "./pages/Images";
+import Home from "./pages/home";
+import About from "./pages/about";
+import Contact from "./pages/contact";
+import Images from "./pages/images";
 
 import Dashboard from "./admin/Dashboard";
 import { Root } from "./components/Root";
 import { AdminRoute } from "./components/AdminRoute";
 import Projects from "./admin/Projects";
 import Settings from "./admin/Settings";
+import AdminImages from "./admin/Images";
 
 // All routes live here. Everything is prerendered at build time.
 export const routes: RouteRecord[] = [
@@ -33,6 +34,7 @@ export const routes: RouteRecord[] = [
           { index: true, element: <Dashboard /> },
           { path: "projects", element: <Projects /> },
           { path: "settings", element: <Settings /> },
+          { path: "images", element: <AdminImages /> },
         ],
       },
     ],

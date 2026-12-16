@@ -1,13 +1,34 @@
-import type { RouteObject } from "react-router-dom";
-import Home from "@/pages/Home";
-import AdminLayout from "./admin/AdminLayout";
-import Dashboard from "./admin/Dashboard";
+import { type RouteRecord } from "vite-react-ssg";
+import SiteLayout from "./components/SiteLayout";
+import Home from "./pages/Home";
+import About from "./pages/About";
+import Contact from "./pages/Contact";
+import Images from "./pages/Images";
 
-export const routes: RouteObject[] = [
-  { path: "/", element: <Home /> },
+import Dashboard from "./admin/Dashboard";
+import { Root } from "./components/Root";
+import { AdminRoute } from "./components/AdminRoute";
+
+// All routes live here. Everything is prerendered at build time.
+export const routes: RouteRecord[] = [
   {
-    path: "/admin",
-    element: <AdminLayout />,
-    children: [{ index: true, element: <Dashboard /> }],
+    path: "/",
+    element: <Root />,
+    children: [
+      {
+        element: <SiteLayout />,
+        children: [
+          { index: true, element: <Home /> },
+          { path: "about", element: <About /> },
+          { path: "contact", element: <Contact /> },
+          { path: "images", element: <Images /> },
+        ],
+      },
+      {
+        path: "admin",
+        element: <AdminRoute />,
+        children: [{ index: true, element: <Dashboard /> }],
+      },
+    ],
   },
 ];

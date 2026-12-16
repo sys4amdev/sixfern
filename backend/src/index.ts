@@ -6,6 +6,7 @@ import { HTTPException } from "hono/http-exception";
 import { healthResponseSchema } from "../../shared/schema";
 import { adminRoutes } from "./admin.routes";
 import type { AppEnv } from "./auth";
+import { publicRoutes } from "./public.routes";
 
 const app = new Hono<AppEnv>();
 
@@ -29,18 +30,31 @@ app.get("/api/health", (c) =>
   ),
 );
 
+app.route("/api/public", publicRoutes);
 app.route("/api/admin", adminRoutes);
+
+const ERROR_CODES: Record<number, string> = {
+  400: "validation_error",
+  401: "unauthorized",
+  403: "forbidden",
+  404: "not_found",
+  429: "rate_limited",
+  502: "email_failed",
+  503: "unavailable",
+};
 
 // One central error handler: consistent JSON shape, never leaks internals.
 app.onError((err, c) => {
   if (err instanceof HTTPException) {
-    const code =
-      err.status === 401
-        ? "unauthorized"
-        : err.status === 403
-          ? "forbidden"
-          : "http_error";
-    return c.json({ error: { code, message: err.message } }, err.status);
+    return c.json(
+      {
+        error: {
+          code: ERROR_CODES[err.status] ?? "http_error",
+          message: err.message,
+        },
+      },
+      err.status,
+    );
   }
   console.error(err);
   return c.json(

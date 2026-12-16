@@ -127,3 +127,19 @@ export function getDb(databaseUrl: string) {
   const client = postgres(databaseUrl, { prepare: false, max: 1 });
   return { db: drizzle({ client, schema }), close: () => client.end() };
 }
+
+export type Db = ReturnType<typeof getDb>["db"];
+
+// Runs fn with a per-request database client, then closes it after the response is sent.
+export async function withDb<T>(
+  databaseUrl: string,
+  ctx: { waitUntil(promise: Promise<unknown>): void },
+  fn: (db: Db) => Promise<T>,
+): Promise<T> {
+  const { db, close } = getDb(databaseUrl);
+  try {
+    return await fn(db);
+  } finally {
+    ctx.waitUntil(close());
+  }
+}

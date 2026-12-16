@@ -1,12 +1,17 @@
 // frontend/src/admin/AdminLayout.tsx
 
 import { Outlet } from "react-router-dom";
-import { RedirectToSignIn, UserButton, useAuth } from "@clerk/clerk-react";
+import {
+  RedirectToSignIn,
+  UserButton,
+  useAuth,
+  ClerkProvider,
+} from "@clerk/clerk-react";
 import Loading from "@/loading";
 
 // This guard only controls what is shown. Real security is the backend's
 // admin check on every /api/admin request.
-export default function AdminLayout() {
+function Guard() {
   const { isLoaded, isSignedIn } = useAuth();
 
   if (isLoaded) return <Loading />;
@@ -22,5 +27,17 @@ export default function AdminLayout() {
         <Outlet />
       </main>
     </div>
+  );
+}
+
+export default function AdminLayout() {
+  const clerkKey = import.meta.env.VITE_CLERK_PUBLISHABLE_KEY as
+    | string
+    | undefined;
+  if (!clerkKey) throw new Error("Missing PUBLISHABLE KEY in frontend");
+  return (
+    <ClerkProvider publishableKey={clerkKey} afterSignOutUrl="/">
+      <Guard />
+    </ClerkProvider>
   );
 }

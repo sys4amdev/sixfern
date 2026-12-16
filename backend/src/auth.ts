@@ -9,6 +9,12 @@ export type AppEnv = {
     DATABASE_URL: string;
     CLERK_SECRET_KEY: string;
     ADMIN_CLERK_USER_IDS: string;
+    CONTACT_LIMITER: {
+      limit(options: { key: string }): Promise<{ success: boolean }>;
+    };
+    RESEND_API_KEY?: string;
+    CONTACT_TO_EMAIL?: string;
+    CONTACT_FROM_EMAIL?: string;
   };
   Variables: { userId: string };
 };

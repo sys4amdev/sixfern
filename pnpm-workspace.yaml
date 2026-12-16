@@ -3,6 +3,7 @@ packages:
   - backend
 
 allowBuilds:
+  '@clerk/shared': false
   esbuild: false
   workerd: false
 

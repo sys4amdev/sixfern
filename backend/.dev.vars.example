@@ -1,2 +1,9 @@
-# Copy to .dev.vars (never commit .dev.vars)
+# Copy to .dev.vars (never commit .dev.vars). No quotes around values.
 FRONTEND_ORIGIN=http://localhost:5173
+# Supabase TRANSACTION pooler (port 6543), used by the Worker
+DATABASE_URL=postgresql://postgres.xxxx:PASSWORD@aws-0-REGION.pooler.supabase.com:6543/postgres
+# Supabase SESSION pooler (port 5432), used only by drizzle-kit migrations
+DATABASE_MIGRATE_URL=postgresql://postgres.xxxx:PASSWORD@aws-0-REGION.pooler.supabase.com:5432/postgres
+CLERK_SECRET_KEY=sk_test_replace_me
+# Comma-separated Clerk user IDs allowed to use /api/admin/*. Empty = nobody.
+ADMIN_CLERK_USER_IDS=

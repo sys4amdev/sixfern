@@ -41,6 +41,7 @@ const ERROR_CODES: Record<number, string> = {
   429: "rate_limited",
   502: "email_failed",
   503: "unavailable",
+  409: "conflict",
 };
 
 // One central error handler: consistent JSON shape, never leaks internals.

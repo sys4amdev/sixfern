@@ -14,13 +14,6 @@ export const apiErrorSchema = z.object({
 });
 export type ApiError = z.infer<typeof apiErrorSchema>;
 
-// Response of the temporary GET /api/admin/me route (Phase 2).
-export const meResponseSchema = z.object({
-  userId: z.string(),
-  siteSettingsRows: z.number(),
-});
-export type MeResponse = z.infer<typeof meResponseSchema>;
-
 // ---------- Public API (Phase 3) ----------
 
 export const projectStatusSchema = z.enum([
@@ -100,3 +93,127 @@ export const contactInputSchema = z.object({
   website: z.string().max(200).optional(), // honeypot: real people leave it empty
 });
 export type ContactInput = z.infer<typeof contactInputSchema>;
+
+// ---------- Admin API (Phase 4) ----------
+
+export type ProjectStatus = z.infer<typeof projectStatusSchema>;
+
+export const httpsUrlSchema = z
+  .string()
+  .trim()
+  .url("Enter a full link starting with https://")
+  .max(300)
+  .refine((u) => u.startsWith("https://"), "Links must start with https://");
+
+export const settingsInputSchema = z.object({
+  email: z.string().trim().email("Enter a valid email").max(200),
+  phone: z.string().trim().max(50),
+  location: z.string().trim().max(200),
+  address: z.string().trim().max(500).nullable(),
+  socialLinks: z.record(z.string().min(1).max(30), httpsUrlSchema),
+});
+export type SettingsInput = z.infer<typeof settingsInputSchema>;
+export const settingsUpdateSchema = settingsInputSchema
+  .partial()
+  .refine((o) => Object.keys(o).length > 0, "No fields to update");
+
+export const projectInputSchema = z.object({
+  title: z.string().trim().min(1, "Enter a title").max(120),
+  slug: z
+    .string()
+    .trim()
+    .min(1, "Enter a slug")
+    .max(80)
+    .regex(
+      /^[a-z0-9]+(?:-[a-z0-9]+)*$/,
+      "Lowercase letters, numbers and single hyphens only",
+    ),
+  shortDescription: z
+    .string()
+    .trim()
+    .min(1, "Enter a short description")
+    .max(200),
+  description: z.string().trim().min(1, "Enter a description").max(5000),
+  imageKey: z.string().max(300).nullable(),
+  completionPercentage: z.number().int("Whole numbers only").min(0).max(100),
+  status: projectStatusSchema,
+  isFeatured: z.boolean(),
+  isPublished: z.boolean(),
+  displayOrder: z.number().int("Whole numbers only").min(0).max(100000),
+});
+export type ProjectInput = z.infer<typeof projectInputSchema>;
+
+// Create: only the four content fields are required; the rest have defaults.
+export const projectCreateSchema = projectInputSchema.partial({
+  imageKey: true,
+  completionPercentage: true,
+  status: true,
+  isFeatured: true,
+  isPublished: true,
+  displayOrder: true,
+});
+export type ProjectCreate = z.infer<typeof projectCreateSchema>;
+
+export const projectUpdateSchema = projectInputSchema
+  .partial()
+  .refine((o) => Object.keys(o).length > 0, "No fields to update");
+export type ProjectUpdate = z.infer<typeof projectUpdateSchema>;
+
+export const adminProjectSchema = publicProjectSchema.extend({
+  isPublished: z.boolean(),
+  displayOrder: z.number(),
+  createdAt: z.string(),
+  updatedAt: z.string(),
+});
+export type AdminProject = z.infer<typeof adminProjectSchema>;
+export const adminProjectsPageSchema = z.object({
+  items: z.array(adminProjectSchema),
+  ...pageInfo,
+});
+export type AdminProjectsPage = z.infer<typeof adminProjectsPageSchema>;
+
+export const dashboardSchema = z.object({
+  images: z.object({
+    total: z.number(),
+    published: z.number(),
+    draft: z.number(),
+  }),
+  projects: z.object({
+    total: z.number(),
+    completed: z.number(),
+    inProgress: z.number(),
+  }),
+  recentImages: z.array(
+    z.object({
+      id: z.string(),
+      title: z.string(),
+      status: z.string(),
+      createdAt: z.string(),
+    }),
+  ),
+  recentProjects: z.array(
+    z.object({
+      id: z.string(),
+      title: z.string(),
+      status: z.string(),
+      completionPercentage: z.number(),
+      createdAt: z.string(),
+    }),
+  ),
+});
+export type DashboardData = z.infer<typeof dashboardSchema>;
+
+export const activityItemSchema = z.object({
+  id: z.string(),
+  clerkUserId: z.string(),
+  action: z.string(),
+  entityType: z.string(),
+  entityId: z.string().nullable(),
+  metadata: z.record(z.string(), z.unknown()).nullable(),
+  createdAt: z.string(),
+});
+export const activityPageSchema = z.object({
+  items: z.array(activityItemSchema),
+  ...pageInfo,
+});
+export type ActivityPage = z.infer<typeof activityPageSchema>;

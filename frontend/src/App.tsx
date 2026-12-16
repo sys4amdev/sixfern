@@ -8,6 +8,8 @@ import Images from "./pages/Images";
 import Dashboard from "./admin/Dashboard";
 import { Root } from "./components/Root";
 import { AdminRoute } from "./components/AdminRoute";
+import Projects from "./admin/Projects";
+import Settings from "./admin/Settings";
 
 // All routes live here. Everything is prerendered at build time.
 export const routes: RouteRecord[] = [
@@ -27,7 +29,11 @@ export const routes: RouteRecord[] = [
       {
         path: "admin",
         element: <AdminRoute />,
-        children: [{ index: true, element: <Dashboard /> }],
+        children: [
+          { index: true, element: <Dashboard /> },
+          { path: "projects", element: <Projects /> },
+          { path: "settings", element: <Settings /> },
+        ],
       },
     ],
   },

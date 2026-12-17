@@ -252,7 +252,12 @@ export const uploadUrlResponseSchema = z.object({
 const newImageSchema = imageMetaSchema.extend({
   key: z.string().max(200),
   status: z.enum(["draft", "published"]).default("draft"),
+  // Set only for AI-generated images.
+  prompt: z.string().trim().max(4000).nullable().optional(),
+  provider: z.string().max(30).nullable().optional(),
+  model: z.string().max(60).nullable().optional(),
 });
+
 const replaceImageSchema = z.object({
   key: z.string().max(200),
   replaceImageId: z.string().uuid(),
@@ -290,3 +295,33 @@ export const adminImagesQuerySchema = pageQuerySchema.extend({
   category: z.string().min(1).max(50).optional(),
   status: imageStatusSchema.optional(),
 });
+
+// ---------- AI generation (Phase 6) ----------
+
+export const imageSizeSchema = z.enum(["square", "landscape", "portrait"]);
+
+export const generateRequestSchema = z.object({
+  provider: z.string().min(1).max(30),
+  model: z.string().min(1).max(60),
+  prompt: z.string().trim().min(3, "Describe the image you want").max(4000),
+  size: imageSizeSchema.default("landscape"),
+});
+export type GenerateRequest = z.infer<typeof generateRequestSchema>;
+
+export const generateResponseSchema = z.object({
+  imageBase64: z.string(),
+  contentType: z.enum(imageTypes),
+  provider: z.string(),
+  model: z.string(),
+});
+export type GenerateResponse = z.infer<typeof generateResponseSchema>;
+
+export const aiProvidersSchema = z.array(
+  z.object({
+    id: z.string(),
+    label: z.string(),
+    configured: z.boolean(), // never includes any key
+    models: z.array(z.object({ id: z.string(), label: z.string() })),
+  }),
+);
+export type AiProvider = z.infer<typeof aiProvidersSchema>[number];

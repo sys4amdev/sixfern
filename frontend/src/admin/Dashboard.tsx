@@ -1,7 +1,6 @@
 import { Link } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import { useAuth } from "@clerk/clerk-react";
-import { Button } from "@/components/ui/button";
 import { getAdminActivity, getAdminDashboard } from "@/api";
 import { CButton } from "@/components/Button";
 
@@ -33,7 +32,9 @@ export default function Dashboard() {
 
       <section aria-label="Quick actions" className="flex flex-wrap gap-3">
         <CButton render={<Link to="/admin/images">Upload image</Link>} />
-        <Button disabled>Generate image (soon)</Button>
+        <CButton
+          render={<Link to="/admin/images?generate=1">Generate image</Link>}
+        />
         <CButton render={<Link to="/admin/projects">Add project</Link>} />
         <CButton
           variant="outline"

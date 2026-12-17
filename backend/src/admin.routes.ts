@@ -24,7 +24,7 @@ import {
   withDb,
 } from "./db";
 import { parseOrThrow } from "./public.routes";
-import { imageRoutes } from "./images.routes";
+import { imageRoutes, aiRoutes } from "./images.routes";
 
 export const adminRoutes = new Hono<AppEnv>();
 
@@ -356,3 +356,5 @@ adminRoutes.delete("/projects/:id", async (c) => {
 
 // Image management lives in its own file; the admin check above applies to it too.
 adminRoutes.route("/images", imageRoutes);
+
+adminRoutes.route("/ai", aiRoutes);

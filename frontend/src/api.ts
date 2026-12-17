@@ -13,6 +13,11 @@ import {
   adminImagesPageSchema,
   imageTypes,
   uploadUrlResponseSchema,
+  aiProvidersSchema,
+  generateResponseSchema,
+  type AiProvider,
+  type GenerateRequest,
+  type GenerateResponse,
   type ActivityPage,
   type AdminProject,
   type AdminProjectsPage,
@@ -259,7 +264,12 @@ async function sendToStorage(
 export async function uploadNewImage(
   getToken: GetToken,
   file: File,
-  meta: ImageMeta & { status: "draft" | "published" },
+  meta: ImageMeta & {
+    status: "draft" | "published";
+    prompt?: string; // set for AI-generated images
+    provider?: string;
+    model?: string;
+  },
 ): Promise<AdminImage> {
   const key = await sendToStorage(
     getToken,
@@ -310,4 +320,26 @@ export async function deleteAdminImage(
   id: string,
 ): Promise<void> {
   await adminRequest(getToken, `/api/admin/images/${id}`, { method: "DELETE" });
+}
+
+// ---------- AI generation (Phase 6) ----------
+
+export async function getAiProviders(
+  getToken: GetToken,
+): Promise<AiProvider[]> {
+  return aiProvidersSchema.parse(
+    await adminRequest(getToken, "/api/admin/ai/providers"),
+  );
+}
+
+export async function generateImage(
+  getToken: GetToken,
+  input: GenerateRequest,
+): Promise<GenerateResponse> {
+  return generateResponseSchema.parse(
+    await adminRequest(getToken, "/api/admin/ai/generate", {
+      method: "POST",
+      body: input,
+    }),
+  );
 }

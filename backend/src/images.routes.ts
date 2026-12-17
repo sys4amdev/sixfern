@@ -11,6 +11,9 @@ import {
   imageUpdateSchema,
   uploadRequestSchema,
   uploadUrlResponseSchema,
+  aiProvidersSchema,
+  generateRequestSchema,
+  generateResponseSchema,
 } from "../../shared/schema";
 import type { AppEnv } from "./auth";
 import { images, logActivity, withDb } from "./db";
@@ -25,7 +28,9 @@ import {
   pendingToFinalKey,
   presignUpload,
   typeForKey,
+  detectImageType,
 } from "./r2";
+import { ProviderError, providers, type GeneratedImage } from "./ai";
 
 // Mounted under /api/admin/images; the admin check is applied by admin.routes.ts.
 export const imageRoutes = new Hono<AppEnv>();
@@ -173,22 +178,26 @@ imageRoutes.post("/complete-upload", async (c) => {
     result = await withDb(c.env.DATABASE_URL, c.executionCtx, (db) =>
       db.transaction(async (tx) => {
         if ("replaceImageId" in input) {
-          const [old] = await tx
-            .select()
+          const [existing] = await tx
+            .select({ r2Key: images.r2Key })
             .from(images)
-            .where(eq(images.id, input.replaceImageId))
-            .limit(1);
-          if (!old)
-            throw new HTTPException(404, { message: "Image not found." });
+            .where(eq(images.id, input.replaceImageId));
+
+          if (!existing) {
+            throw new Error("Image to replace not found.");
+          }
+
           const [row] = await tx
             .update(images)
             .set({ r2Key: finalKey })
-            .where(eq(images.id, old.id))
+            .where(eq(images.id, input.replaceImageId))
             .returning();
+
           await logActivity(tx, userId, "image.replace", "image", row.id, {
             title: row.title,
+            status: row.status,
           });
-          return { row, oldKey: old.r2Key };
+          return { row, oldKey: existing.r2Key };
         }
         const [row] = await tx
           .insert(images)
@@ -198,12 +207,16 @@ imageRoutes.post("/complete-upload", async (c) => {
             category: input.category,
             altText: input.altText,
             status: input.status,
+            prompt: input.prompt ?? null,
+            provider: input.provider ?? null,
+            model: input.model ?? null,
             r2Key: finalKey,
           })
           .returning();
         await logActivity(tx, userId, "image.upload", "image", row.id, {
           title: row.title,
           status: row.status,
+          ...(row.provider ? { provider: row.provider, model: row.model } : {}),
         });
         return { row, oldKey: null };
       }),
@@ -294,4 +307,86 @@ imageRoutes.delete("/:id", async (c) => {
     }),
   );
   return c.json({ ok: true });
+});
+
+// ---------- AI generation (mounted at /api/admin/ai) ----------
+
+export const aiRoutes = new Hono<AppEnv>();
+
+// Lets the UI show which providers and models exist and whether each is configured.
+aiRoutes.get("/providers", (c) =>
+  c.json(
+    aiProvidersSchema.parse(
+      providers.map((p) => ({
+        id: p.id,
+        label: p.label,
+        configured: p.isConfigured(c.env),
+        models: p.models,
+      })),
+    ),
+  ),
+);
+
+// Checks the first bytes of the base64 data to make sure it really is an image.
+function detectBase64Image(b64: string) {
+  try {
+    const head = atob(b64.slice(0, 24));
+    return detectImageType(Uint8Array.from(head, (ch) => ch.charCodeAt(0)));
+  } catch {
+    return null;
+  }
+}
+
+aiRoutes.post("/generate", async (c) => {
+  const input = parseOrThrow(
+    generateRequestSchema,
+    await c.req.json().catch(() => null),
+  );
+
+  const provider = providers.find((p) => p.id === input.provider);
+  if (!provider || !provider.models.some((m) => m.id === input.model)) {
+    throw new HTTPException(400, { message: "Unknown provider or model." });
+  }
+  // Never fake an image: say clearly when the provider is not set up.
+  if (!provider.isConfigured(c.env)) {
+    throw new HTTPException(503, {
+      message: `${provider.label} is not configured on the server. You can still upload images manually.`,
+    });
+  }
+  const { success } = await c.env.AI_LIMITER.limit({ key: c.get("userId") });
+  if (!success) {
+    throw new HTTPException(429, {
+      message: "Too many generations. Please wait a minute and try again.",
+    });
+  }
+
+  let image: GeneratedImage;
+  try {
+    image = await provider.generate(
+      c.env,
+      input.prompt,
+      input.model,
+      input.size,
+    );
+  } catch (err) {
+    if (err instanceof ProviderError)
+      throw new HTTPException(err.status, { message: err.message });
+    throw err;
+  }
+
+  const detected = detectBase64Image(image.imageBase64);
+  if (!detected) {
+    throw new HTTPException(502, {
+      message: "The AI provider returned something that is not an image.",
+    });
+  }
+  // Nothing is stored here: the image is only saved when the admin clicks Save.
+  return c.json(
+    generateResponseSchema.parse({
+      imageBase64: image.imageBase64,
+      contentType: detected,
+      provider: provider.id,
+      model: input.model,
+    }),
+  );
 });

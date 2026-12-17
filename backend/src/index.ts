@@ -42,6 +42,8 @@ const ERROR_CODES: Record<number, string> = {
   502: "bad_gateway",
   503: "unavailable",
   409: "conflict",
+  422: "provider_rejected",
+  504: "timeout",
 };
 
 // One central error handler: consistent JSON shape, never leaks internals.

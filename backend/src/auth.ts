@@ -19,6 +19,11 @@ export type AppEnv = {
     R2_ACCESS_KEY_ID?: string;
     R2_SECRET_ACCESS_KEY?: string;
     R2_BUCKET?: string;
+
+    OPENAI_API_KEY?: string;
+    AI_LIMITER: {
+      limit(options: { key: string }): Promise<{ success: boolean }>;
+    };
   };
   Variables: { userId: string };
 };
